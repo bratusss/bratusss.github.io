@@ -2,7 +2,7 @@
 > Profesionāla 3D printēšana un modelēšana Latvijā ar Bambu Lab tehnoloģiju.
 
 ## Par mums
-Mēs esam SIA Bratus — Latvijā bāzēts 3D drukas un modelēšanas serviss ar 9+ Bambu Lab printeriem (P1S, X1C, A1 Mini). Piedāvājam FDM 3D printēšanu, tehnisko modelēšanu (Fusion 360, OnShape) un pilna cikla prototipēšanu. Vairāk nekā 500 veiksmīgi projekti — no individuāliem pasūtījumiem līdz valsts iestāžu projektiem.
+Mēs esam SIA Bratus — Latvijā bāzēts 3D drukas un modelēšanas serviss ar 60+ Bambu Lab printeriem (P1S, X1C, A1 Mini). Piedāvājam FDM 3D printēšanu, tehnisko modelēšanu (Fusion 360, OnShape) un pilna cikla prototipēšanu. Vairāk nekā 500 veiksmīgi projekti — no individuāliem pasūtījumiem līdz valsts iestāžu projektiem.
 
 ## Pakalpojumi
 - **3D Printēšana**: FDM druka ar Bambu Lab printeriem. 8+ materiāli (PLA, PETG, ABS, ASA, TPU, Nylon, PC, CF/GF). Līdz 16 krāsām vienā projektā. Cena: no 3€/h (min. 10€, bez PVN).
@@ -27,7 +27,7 @@ Mēs esam SIA Bratus — Latvijā bāzēts 3D drukas un modelēšanas serviss ar
 - PVN reģ. nr.: LV40203628316
 
 ## FAQ
-- **Kādi ir 3D printēšanas pakalpojumi?** FDM druka ar 9+ Bambu Lab printeriem, 8+ materiāliem, cena no 3€/h.
+- **Kādi ir 3D printēšanas pakalpojumi?** FDM druka ar 60+ Bambu Lab printeriem, 8+ materiāliem, cena no 3€/h.
 - **Kā notiek 3D modelēšana?** Konsultācija → modelēšana Fusion 360/OnShape → STL/STEP faili → prototips. 30€/h.
 - **Kāds ir piegādes laiks?** 1-3 darba dienas standarta projektiem. Atbilde 24h laikā.
 - **Kādas ir izmaksas?** Printēšana 3€/h, modelēšana 30€/h, prototipēšana — individuāli.
