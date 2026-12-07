@@ -1,3 +1,9 @@
+// Pret clickjacking: GitHub Pages nevar sūtīt X-Frame-Options, tāpēc svešā iframe lapu paslēpj.
+if (window.top !== window.self) {
+  document.documentElement.style.display = 'none';
+  try { window.top.location = window.location.href; } catch (e) { /* pārlūks var aizliegt */ }
+}
+
 // Gads kājenē
 var yrEl = document.getElementById('yr');
 if (yrEl) yrEl.textContent = new Date().getFullYear();

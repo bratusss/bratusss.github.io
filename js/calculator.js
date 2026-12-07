@@ -262,6 +262,14 @@ async function loadFiles(files) {
 // Atbalstītie formāti. STEP/IGES tiek pārvērsti tīklā ar occt-import-js (ielādē tikai pēc vajadzības).
 const SUPPORTED_EXTS = ['stl', 'obj', '3mf', 'step', 'stp', 'iges', 'igs', 'ply', 'amf', 'glb', 'gltf', 'dae'];
 const OCCT_URL = 'https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/';
+// SRI: ja CDN saturs mainās, pārlūks to neizpilda. Atjaunojot versiju, jāpārrēķina abi hash.
+const OCCT_JS_SRI = 'sha384-Z8pO9JEhFZF+mvDKxMuLvPT85VP7nly8CqYjBatl0bMeW9OsaKCes4gEUPL4nihc';
+const OCCT_WASM_SRI = 'sha384-6BbVZ7iPDgcRszsoavxGz4TaYCwC2EkeYCy1aR9XFwqMZYXDQP+0vZSTP6Yw35iD';
+// Lielāku failu pārlūkā nemaz nemēģina atvērt (cilne uzkārtos).
+const MAX_FILE_BYTES = 200 * 1024 * 1024;
+// Faili nedrīkst likt pārlūkam ielādēt ārējas adreses (GLTF/DAE tekstūras, bufferi) — tikai iegultos datus.
+const localOnly = new THREE.LoadingManager();
+localOnly.setURLModifier((url) => (/^(data|blob):/i.test(url) ? url : 'data:,'));
 let occtPromise = null;
 
 function loadOcct() {
@@ -269,8 +277,13 @@ function loadOcct() {
     occtPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
       script.src = OCCT_URL + 'occt-import-js.js';
+      script.integrity = OCCT_JS_SRI;
+      script.crossOrigin = 'anonymous';
       script.onload = () => {
-        window.occtimportjs({ locateFile: (f) => OCCT_URL + f }).then(resolve, reject);
+        fetch(OCCT_URL + 'occt-import-js.wasm', { integrity: OCCT_WASM_SRI })
+          .then((r) => r.arrayBuffer())
+          .then((wasmBinary) => window.occtimportjs({ wasmBinary }))
+          .then(resolve, reject);
       };
       script.onerror = () => reject(new Error('neizdevās ielādēt STEP/IGES nolasītāju'));
       document.head.appendChild(script);
@@ -326,6 +339,10 @@ async function addPart(file) {
     showError('Neatbalstīts formāts: ' + file.name + '. Lūdzu izvēlies STL, OBJ, 3MF, STEP, IGES, PLY, AMF, GLB/GLTF vai DAE failu.');
     return;
   }
+  if (file.size > MAX_FILE_BYTES) {
+    showError('Fails ' + file.name + ' ir lielāks par 200 MB. Lūdzu sūtiet to mums uz razosana@bratus.lv.');
+    return;
+  }
 
   setStatus('Ielādē ' + file.name + '…');
   let object;
@@ -347,11 +364,11 @@ async function addPart(file) {
       object = new AMFLoader().parse(buf);
     } else if (ext === 'glb' || ext === 'gltf') {
       const data = ext === 'glb' ? await file.arrayBuffer() : await file.text();
-      const gltf = await new GLTFLoader().parseAsync(data, '');
+      const gltf = await new GLTFLoader(localOnly).parseAsync(data, '');
       object = fromMetersYUp(gltf.scene);
     } else if (ext === 'dae') {
       const text = await file.text();
-      object = fromMetersYUp(new ColladaLoader().parse(text, '').scene);
+      object = fromMetersYUp(new ColladaLoader(localOnly).parse(text, '').scene);
     } else {
       setStatus('Apstrādā CAD failu ' + file.name + '…');
       const buf = await file.arrayBuffer();
@@ -386,7 +403,7 @@ async function addPart(file) {
 
     const part = {
       id: ++seq,
-      fileName: file.name,
+      fileName: file.name.replace(/[\u0000-\u001f\u007f]/g, ' '),
       file: file,
       object: object,
       material: material,
@@ -928,7 +945,7 @@ function renderOrderSummary() {
     const e = estimatePart(p);
     return '<div class="calc-order-item">' +
       '<div><strong>' + escapeHtml(p.fileName) + '</strong> · ×' + p.quantity + '</div>' +
-      '<div>' + formatDims(p.result) + ' · ' + colorName(p.color) + ' · ' + e.label + '</div>' +
+      '<div>' + formatDims(p.result) + ' · ' + escapeHtml(colorName(p.color)) + ' · ' + e.label + '</div>' +
       '<div>' + (e.total * p.quantity).toFixed(2) + ' €</div>' +
       '</div>';
   }).join('');
