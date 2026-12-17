@@ -94,10 +94,14 @@ if (form) {
     var phone = document.getElementById('iphone').value;
     var link = document.getElementById('ilink').value;
     var msg = document.getElementById('imsg').value;
-    var full = 'Avots: 3dpakalpojumi.lv\nFilaments: ' + fil + '\nKrāsa: ' + col + '\nTālrunis: ' + (phone || 'nav norādīts') + '\n3D modeļa saite: ' + (link || 'nav norādīta') + '\n\nProjekts:\n' + msg;
+    var qty = document.getElementById('iqty').value;
+    var en = document.documentElement.lang === 'en';
+    var full = en
+      ? 'Source: 3dpakalpojumi.lv/en\nQuantity: ' + qty + ' pcs\nMaterial: ' + fil + '\nColour: ' + col + '\nPhone: ' + (phone || 'not given') + '\nModel link: ' + (link || 'not given') + '\n\nProject:\n' + msg
+      : 'Avots: 3dpakalpojumi.lv\nDaudzums: ' + qty + ' gab.\nFilaments: ' + fil + '\nKrāsa: ' + col + '\nTālrunis: ' + (phone || 'nav norādīts') + '\n3D modeļa saite: ' + (link || 'nav norādīta') + '\n\nProjekts:\n' + msg;
 
     btn.disabled = true;
-    btn.textContent = 'Sūta...';
+    btn.textContent = en ? 'Sending…' : 'Sūta…';
 
     try {
       var r = await fetch('https://shopforms.vercel.app/api/send-email', {
@@ -107,18 +111,18 @@ if (form) {
       });
       if (r.ok) {
         fs.className = 'form-status ok';
-        fs.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Paldies! Pieteikums nosūtīts. Atbildēsim 24h laikā.';
+        fs.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' + (en ? ' Thank you. Your request has been sent – we reply within 24 hours.' : ' Paldies, pieteikums nosūtīts. Atbildēsim 24 stundu laikā.');
         form.reset();
       } else {
         throw new Error();
       }
     } catch (err) {
       fs.className = 'form-status err';
-      fs.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/></svg> Kļūda. Rakstiet tieši: razosana@bratus.lv';
+      fs.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/></svg>' + (en ? ' Sending failed. Email us at razosana@bratus.lv' : ' Neizdevās nosūtīt. Rakstiet uz razosana@bratus.lv');
     }
 
     btn.disabled = false;
-    btn.innerHTML = 'Nosūtīt pieprasījumu <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>';
+    btn.textContent = en ? 'Send request' : 'Nosūtīt pieprasījumu';
   });
 }
 

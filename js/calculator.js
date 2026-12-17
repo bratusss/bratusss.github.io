@@ -8,13 +8,12 @@ import { PLYLoader } from 'three/addons/loaders/PLYLoader.js';
 import { AMFLoader } from 'three/addons/loaders/AMFLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ColladaLoader } from 'three/addons/loaders/ColladaLoader.js';
+import { hourlyRate, MIN_ORDER_QTY, PROCESSING_FEE } from './pricing.js';
 import { computeBBox, computeVolume, computeSurfaceArea, sliceMesh, macroLayers, estimatePrint } from './slicer.js';
 
 const LAYER_HEIGHT = 0.2;
 const MAX_TRIANGLES_FOR_SLICE = 350000; // virs šī — makro aprēķins
 const PRINTER_ID = 'p1s';   // printeris nav izvēlējams
-const HOURLY_RATE = 3;      // €/h
-const PROCESSING_FEE = 10;  // € — faila apstrāde
 // OrcaSlicer serviss uz ThinkPad (P1S · 0.20mm Standard · PLA Basic · atbalsti).
 const SLICER_URL = 'https://noliktavas-thinkpad.tailbfb842.ts.net/slicer/slice';
 const SLICER_MAX_BYTES = 50 * 1024 * 1024;
@@ -104,6 +103,7 @@ const colorLabelEl = document.getElementById('calc-color-label');
 const partSummaryEl = document.getElementById('calc-part-summary');
 const totalEl = document.getElementById('calc-total');
 const orderBtn = document.getElementById('calc-order-btn');
+const minNoteEl = document.getElementById('calc-min-note');
 const orderModal = document.getElementById('calc-order-modal');
 const orderClose = document.getElementById('calc-order-close');
 const orderForm = document.getElementById('calc-order-form');
@@ -120,7 +120,7 @@ if ([
   uploadScreen, workspaceScreen, dropzone, fileInput, fileInputMore, uploadStatus,
   seePriceBtn, backBtn, addPartBtn, partsListEl, viewerEl, hintEl,
   materialSel, materialSelWs, qtyEl, qtyMinus, qtyPlus, unitSel, unitNote, colorSwatchesEl, colorLabelEl,
-  partSummaryEl, totalEl, orderBtn, orderModal, orderClose, orderForm, orderSummaryEl,
+  partSummaryEl, totalEl, orderBtn, minNoteEl, orderModal, orderClose, orderForm, orderSummaryEl,
   orderStatusEl, orderSubmit, orderName, orderEmail, orderPhone, orderLink, orderMessage
 ].some((el) => !el)) {
   throw new Error('Kalkulatora elementi nav atrasti.');
@@ -409,7 +409,7 @@ async function addPart(file) {
       material: material,
       result: result,
       color: color,
-      quantity: 1,
+      quantity: MIN_ORDER_QTY,
       unit: unit,
       autoUnit: unit !== 'mm'
     };
@@ -650,6 +650,14 @@ function updateUploadStatus() {
 }
 
 // ---------- Cena ----------
+function totalQty() {
+  return parts.reduce((s, p) => s + p.quantity, 0);
+}
+
+function orderTotal() {
+  return parts.reduce((s, p) => s + estimatePart(p).total, 0);
+}
+
 function estimatePart(part) {
   const mat = MATERIALS[materialKey] || MATERIALS.pla;
   const orca = part.orca && part.orca.status === 'done' ? part.orca : null;
@@ -665,12 +673,14 @@ function estimatePart(part) {
   }
   const hours = timeSeconds / 3600;
   const weightKg = weightG / 1000;
-  const timeCost = hours * HOURLY_RATE;
+  const rate = hourlyRate(totalQty());
+  const timeCost = hours * rate;
   const materialCost = weightKg * mat.price;
-  const processingCost = PROCESSING_FEE;
+  const unit = timeCost + materialCost;
   return {
-    total: timeCost + materialCost + processingCost,
-    timeCost, materialCost, processingCost,
+    unit,
+    total: unit * part.quantity + PROCESSING_FEE,   // apstrāde vienreiz par failu
+    rate, timeCost, materialCost,
     weightG, hours, timeSeconds,
     source: orca ? 'orca' : (part.orca && part.orca.status === 'pending' ? 'pending' : 'estimate'),
     label: mat.label
@@ -690,11 +700,12 @@ const SOURCE_LABELS = {
 };
 
 function renderPrice() {
-  let total = 0;
-  for (const p of parts) {
-    total += estimatePart(p).total * p.quantity;
-  }
-  totalEl.textContent = total.toFixed(2) + ' €';
+  const qty = totalQty();
+  totalEl.textContent = orderTotal().toFixed(2) + ' €';
+  const tooSmall = qty < MIN_ORDER_QTY;
+  orderBtn.disabled = tooSmall;
+  minNoteEl.hidden = !tooSmall;
+  minNoteEl.textContent = 'Pieņemam pasūtījumus no ' + MIN_ORDER_QTY + ' gab. Tagad: ' + qty + ' gab.';
 
   const part = getActive();
   if (!part) { partSummaryEl.innerHTML = ''; return; }
@@ -705,8 +716,9 @@ function renderPrice() {
     '<div class="calc-sum-row"><span>Svars</span><strong>' + e.weightG.toFixed(1) + ' g</strong></div>' +
     '<div class="calc-sum-row"><span>Materiāls</span><strong>' + e.label + '</strong></div>' +
     '<div class="calc-sum-row calc-sum-source is-' + e.source + '"><span>Aprēķins</span><strong>' + SOURCE_LABELS[e.source] + '</strong></div>' +
-    '<div class="calc-sum-row"><span>Detaļas cena</span><strong>' + e.total.toFixed(2) + ' €</strong></div>' +
-    '<div class="calc-sum-row"><span>× ' + part.quantity + '</span><strong>' + (e.total * part.quantity).toFixed(2) + ' €</strong></div>';
+    '<div class="calc-sum-row"><span>Drukas likme</span><strong>' + e.rate + ' €/h</strong></div>' +
+    '<div class="calc-sum-row"><span>1 gab.</span><strong>' + e.unit.toFixed(2) + ' €</strong></div>' +
+    '<div class="calc-sum-row"><span>× ' + part.quantity + ' + apstrāde ' + PROCESSING_FEE + ' €</span><strong>' + e.total.toFixed(2) + ' €</strong></div>';
 }
 
 // ---------- Status / kļūdas ----------
@@ -928,10 +940,10 @@ function buildOrderText() {
     lines.push('   Daudzums: ' + p.quantity);
     lines.push('   Drukas laiks: ' + formatTime(e.timeSeconds) + ', svars: ' + e.weightG.toFixed(1) + ' g');
     lines.push('   Aprēķins: ' + SOURCE_LABELS[e.source]);
-    lines.push('   Cena: ' + (e.total * p.quantity).toFixed(2) + ' €');
+    lines.push('   Cena: ' + e.total.toFixed(2) + ' € (1 gab. ' + e.unit.toFixed(2) + ' €, likme ' + e.rate + ' €/h)');
     lines.push('');
   });
-  const total = parts.reduce((s, p) => s + estimatePart(p).total * p.quantity, 0);
+  const total = orderTotal();
   lines.push('KOPĀ (bez PVN): ' + total.toFixed(2) + ' €');
   if (comment) {
     lines.push('');
@@ -946,16 +958,16 @@ function renderOrderSummary() {
     return '<div class="calc-order-item">' +
       '<div><strong>' + escapeHtml(p.fileName) + '</strong> · ×' + p.quantity + '</div>' +
       '<div>' + formatDims(p.result) + ' · ' + escapeHtml(colorName(p.color)) + ' · ' + e.label + '</div>' +
-      '<div>' + (e.total * p.quantity).toFixed(2) + ' €</div>' +
+      '<div>' + e.total.toFixed(2) + ' €</div>' +
       '</div>';
   }).join('');
-  const total = parts.reduce((s, p) => s + estimatePart(p).total * p.quantity, 0);
+  const total = orderTotal();
   orderSummaryEl.innerHTML = items +
     '<div class="calc-order-total">Kopā: <strong>' + total.toFixed(2) + ' €</strong> <span>· bez PVN</span></div>';
 }
 
 function openOrderModal() {
-  if (!parts.length) return;
+  if (!parts.length || totalQty() < MIN_ORDER_QTY) return;
   renderOrderSummary();
   orderModal.hidden = false;
   document.body.style.overflow = 'hidden';
@@ -1123,7 +1135,7 @@ unitSel.addEventListener('change', async () => {
 function setQuantity(value) {
   const part = getActive();
   if (!part) return;
-  part.quantity = Math.min(999, Math.max(1, value));
+  part.quantity = Math.min(100000, Math.max(1, value));
   qtyEl.value = part.quantity;
   renderPartsList();
   renderPrice();

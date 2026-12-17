@@ -13,6 +13,6 @@ Aprēķinā tās nāk no `MATERIALS` objekta failā `js/calculator.js`: ja maini
 | Nylon (PA)   | 20         | 1.14           |
 | Carbon Fiber | 20         | 1.25           |
 
-Pārējā cenas formula: 3 €/h drukas laiks + materiāls + 10 € faila apstrāde, bez PVN.
+Pārējā cenas formula: drukas laiks (1–49 gab. 3 €/h, 50–199 gab. 2 €/h, 200+ gab. 1 €/h; likme pēc kopējā gabalu skaita) + materiāls + 10 € faila apstrāde par katru failu, bez PVN. Pasūtījumi no 50 gab. Sliekšņi: js/pricing.js.
 
 Faila nosaukums sākas ar `_`, tāpēc GitHub Pages (Jekyll) to nepublicē mājaslapā.
